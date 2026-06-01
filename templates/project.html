@@ -1,0 +1,308 @@
+<!--
+  Plantilla: detalle de proyecto, hallazgos Bearer y modal de AutoFix/PR.
+  Los hallazgos remediados no son interactivos (sin modal).
+-->
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ project.name }} — Remedi</title>
+  <link rel="stylesheet" href="/static/css/app.css" />
+</head>
+<body>
+  <div class="shell">
+    <header class="site-header">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">Re</div>
+        <div class="brand-text">
+          <a href="/" style="text-decoration: none; color: inherit;">
+            <h1 style="font-size: 1.1rem;">Remedi</h1>
+          </a>
+          <p>Detalle del proyecto</p>
+        </div>
+      </div>
+    </header>
+
+    <!-- Acciones globales del proyecto: escaneo y borrado con cascada en BD -->
+    <div class="top">
+      <div class="page-title-block">
+        <h1>{{ project.name }}</h1>
+        <p class="subtitle">{{ project.repo_url }}</p>
+      </div>
+      <div class="actions">
+        <form action="/projects/{{ project.id }}/scan-launch" method="post">
+          <button type="submit">Lanzar escaneo</button>
+        </form>
+        <form action="/projects/{{ project.id }}/delete" method="post" onsubmit="return confirm('¿Eliminar este proyecto y sus informes?');">
+          <button type="submit" class="btn-danger">Eliminar proyecto</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Estado del escaneo</h2>
+      {% if scans %}
+        <span class="scan-status {{ scans[0].status }}">{{ scans[0].status }}</span>
+        {% if scans[0].error_message %}
+          <div class="error-box">{{ scans[0].error_message }}</div>
+        {% endif %}
+      {% else %}
+        <p class="muted">Sin escaneos todavía. Lanza el primer análisis con Bearer.</p>
+      {% endif %}
+    </div>
+
+    {% if latest_completed %}
+      <div class="card">
+        <h2>Hallazgos — escaneo #{{ latest_completed.id }}</h2>
+
+        <!-- Filtros por severidad, CWE y fichero sobre el último scan completado -->
+        <form class="filters" method="get" action="/projects/{{ project.id }}">
+          <label>Criticidad
+            <select name="severity">
+              <option value="">Todas</option>
+              {% for s in ['critical','high','medium','low'] %}
+                <option value="{{ s }}" {% if severity_filter == s %}selected{% endif %}>{{ s }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Tipo (CWE)
+            <select name="cwe">
+              <option value="">Todos</option>
+              {% for c in available_cwes %}
+                <option value="{{ c }}" {% if cwe_filter == c %}selected{% endif %}>CWE-{{ c }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          <label>Fichero
+            <select name="file">
+              <option value="">Todos</option>
+              {% for f in available_files %}
+                <option value="{{ f }}" {% if file_filter == f %}selected{% endif %}>{{ f }}</option>
+              {% endfor %}
+            </select>
+          </label>
+          {% if selected_finding %}
+            <input type="hidden" name="finding_id" value="{{ selected_finding.id }}" />
+          {% endif %}
+          <button type="submit">Aplicar filtros</button>
+        </form>
+
+        {% if findings %}
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Severidad</th>
+                  <th>CWE</th>
+                  <th>Título</th>
+                  <th>Fichero</th>
+                  <th>Línea</th>
+                  <th>Estado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for row in findings %}
+                  <tr
+                    class="finding-row {% if row.remediated %}remediated-row{% else %}click-row{% endif %}"
+                    data-finding-id="{{ row.id }}"
+                    {% if row.remediated %}data-remediated="1" aria-disabled="true"{% endif %}
+                  >
+                    <td><span class="badge badge-{{ row.severity }}">{{ row.severity }}</span></td>
+                    <td>CWE-{{ row.cwe }}</td>
+                    <td>{{ row.title }}</td>
+                    <td><code>{{ row.filename }}</code></td>
+                    <td>{{ row.line_number }}</td>
+                    <td>
+                      {% if row.remediated %}
+                        <span class="badge badge-remediated">Remediado</span>
+                      {% else %}
+                        <span class="badge badge-open">Abierto</span>
+                      {% endif %}
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <div class="empty-state">
+            <p class="muted">Ningún hallazgo coincide con los filtros actuales.</p>
+          </div>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Modal de detalle: AutoFix vía POST /findings/{id}/fix y PR vía /fixes/{id}/prepare-pr -->
+  <div id="finding-modal-backdrop" class="modal-backdrop" onclick="closeFindingModal(event)">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="m-title" onclick="event.stopPropagation()">
+      <div class="modal-head">
+        <h3 id="m-title">Detalle de la vulnerabilidad</h3>
+        <button type="button" class="btn-secondary" onclick="closeFindingModal()">Cerrar</button>
+      </div>
+
+      <div class="meta-grid">
+        <div class="meta-item"><strong>Severidad</strong><span id="m-severity"></span></div>
+        <div class="meta-item"><strong>Tipo</strong><span id="m-cwe"></span></div>
+        <div class="meta-item"><strong>Fichero</strong><code id="m-file"></code></div>
+        <div class="meta-item"><strong>Línea</strong><span id="m-line"></span></div>
+      </div>
+      <div class="meta-item" style="margin-bottom: 1rem;">
+        <strong>Fingerprint</strong>
+        <code id="m-fingerprint"></code>
+      </div>
+
+      <h4>Fragmento de código</h4>
+      <pre id="m-code"></pre>
+
+      <div class="actions">
+        <button id="m-autofix-btn" type="button" onclick="runAutoFix()">AutoFix</button>
+        <button id="m-pr-btn" type="button" class="btn-secondary" onclick="runSuggestPr()" disabled>Suggest PR</button>
+      </div>
+
+      <p id="m-status" class="status"></p>
+
+      <div id="m-fix-result" style="display:none;">
+        <div class="diff-block">
+          <h4>Antes</h4>
+          <pre id="m-before"></pre>
+        </div>
+        <div class="diff-block">
+          <h4>Después</h4>
+          <pre id="m-after"></pre>
+        </div>
+        <div class="diff-block">
+          <h4>Validación</h4>
+          <pre id="m-validation"></pre>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script id="findings-data" type="application/json">{{ findings | tojson }}</script>
+  <script>
+    const findings = JSON.parse(document.getElementById("findings-data").textContent || "[]");
+    const backdrop = document.getElementById("finding-modal-backdrop");
+    let activeFindingId = null;
+    let activeFixId = null;
+
+    function activeFinding() {
+      return findings.find(f => f.id === activeFindingId) || null;
+    }
+
+    function resolveBeforeLine(apiOriginalLine) {
+      const fromApi = (apiOriginalLine || "").trim();
+      if (fromApi) return apiOriginalLine;
+      const row = activeFinding();
+      return (row && row.code_extract) ? row.code_extract : "";
+    }
+
+    function openFinding(id) {
+      const row = findings.find(f => f.id === id);
+      if (!row || row.remediated) return;
+
+      activeFindingId = id;
+      document.getElementById("m-title").textContent = row.title || "Detalle de la vulnerabilidad";
+      document.getElementById("m-severity").textContent = row.severity || "";
+      document.getElementById("m-cwe").textContent = row.cwe ? `CWE-${row.cwe}` : "";
+      document.getElementById("m-file").textContent = row.filename || "";
+      document.getElementById("m-line").textContent = row.line_number || "";
+      document.getElementById("m-fingerprint").textContent = row.fingerprint || "";
+      document.getElementById("m-code").textContent = row.code_extract || "Sin fragmento disponible.";
+      document.getElementById("m-status").textContent = "";
+      document.getElementById("m-fix-result").style.display = "none";
+      document.getElementById("m-before").textContent = "";
+      document.getElementById("m-after").textContent = "";
+      document.getElementById("m-validation").textContent = "";
+      document.getElementById("m-autofix-btn").disabled = false;
+      document.getElementById("m-pr-btn").disabled = true;
+      activeFixId = null;
+      backdrop.style.display = "flex";
+    }
+
+    function closeFindingModal(event) {
+      if (!event || event.target === backdrop) {
+        backdrop.style.display = "none";
+      }
+    }
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") backdrop.style.display = "none";
+    });
+
+    async function runAutoFix() {
+      if (!activeFindingId) return;
+      const statusEl = document.getElementById("m-status");
+      const btn = document.getElementById("m-autofix-btn");
+      const prBtn = document.getElementById("m-pr-btn");
+      statusEl.textContent = "Generando parche con IA…";
+      btn.disabled = true;
+      prBtn.disabled = true;
+      try {
+        const response = await fetch(`/findings/${activeFindingId}/fix`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model_name: "qwen2.5-coder:1.5b" }),
+        });
+        if (!response.ok) {
+          const err = await response.text();
+          throw new Error(err || "Error al generar el parche");
+        }
+        const data = await response.json();
+        document.getElementById("m-before").textContent = resolveBeforeLine(data.original_line);
+        document.getElementById("m-after").textContent = data.proposed_line || "";
+        document.getElementById("m-validation").textContent = data.validation_output || "";
+        document.getElementById("m-fix-result").style.display = "block";
+        statusEl.textContent = `Estado del parche: ${data.status}`;
+        activeFixId = data.id || null;
+        prBtn.disabled = !(data.status === "ready_for_review" && activeFixId);
+      } catch (error) {
+        statusEl.textContent = `AutoFix fallido: ${error.message}`;
+        activeFixId = null;
+        prBtn.disabled = true;
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function runSuggestPr() {
+      if (!activeFixId) return;
+      const statusEl = document.getElementById("m-status");
+      const prBtn = document.getElementById("m-pr-btn");
+      const autoFixBtn = document.getElementById("m-autofix-btn");
+      statusEl.textContent = "Creando Pull Request…";
+      prBtn.disabled = true;
+      autoFixBtn.disabled = true;
+      try {
+        const response = await fetch(`/fixes/${activeFixId}/prepare-pr`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" }
+        });
+        if (!response.ok) {
+          const err = await response.text();
+          throw new Error(err || "Error al crear el PR");
+        }
+        const data = await response.json();
+        if (data.pr_url) {
+          statusEl.innerHTML = `PR creado: <a href="${data.pr_url}" target="_blank" rel="noopener noreferrer">${data.pr_url}</a>`;
+        } else {
+          statusEl.textContent = data.next_step || "Flujo de PR ejecutado sin URL.";
+        }
+      } catch (error) {
+        statusEl.textContent = `Suggest PR fallido: ${error.message}`;
+      } finally {
+        prBtn.disabled = false;
+        autoFixBtn.disabled = false;
+      }
+    }
+
+    document.querySelectorAll(".finding-row").forEach((row) => {
+      if (row.dataset.remediated === "1") return;
+      row.addEventListener("click", () => {
+        openFinding(Number(row.dataset.findingId));
+      });
+    });
+  </script>
+</body>
+</html>
