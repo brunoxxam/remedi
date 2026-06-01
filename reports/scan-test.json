@@ -1,0 +1,382 @@
+{
+  "findings": [
+    {
+      "fingerprint": "cwe89_001",
+      "severity": "CRITICAL",
+      "cwe": 89,
+      "title": "SQL Injection in sqlite3",
+      "filename": "app/auth.py",
+      "line_number": 14,
+      "snippet": "    cursor.execute(f\"SELECT * FROM users WHERE username = '{username}' AND password = '{password}'\")"
+    },
+    {
+      "fingerprint": "cwe89_002",
+      "severity": "CRITICAL",
+      "cwe": 89,
+      "title": "SQL Injection in psycopg2",
+      "filename": "app/orders.py",
+      "line_number": 32,
+      "snippet": "    db.execute(\"SELECT * FROM orders WHERE order_id = \" + user_input_id)"
+    },
+    {
+      "fingerprint": "cwe89_003",
+      "severity": "CRITICAL",
+      "cwe": 89,
+      "title": "SQL Injection via string format",
+      "filename": "app/search.py",
+      "line_number": 21,
+      "snippet": "    query = \"SELECT title, content FROM posts WHERE title LIKE '%{}%'\".format(search_term)"
+    },
+    {
+      "fingerprint": "cwe89_004",
+      "severity": "CRITICAL",
+      "cwe": 89,
+      "title": "SQL Injection in MySQL cursor execute",
+      "filename": "app/admin.py",
+      "line_number": 67,
+      "snippet": "    cursor.execute(\"DELETE FROM sessions WHERE user_id = \" + str(request.args.get(\"uid\")))"
+    },
+    {
+      "fingerprint": "cwe89_005",
+      "severity": "CRITICAL",
+      "cwe": 89,
+      "title": "SQL Injection via f-string in raw query",
+      "filename": "app/reports.py",
+      "line_number": 118,
+      "snippet": "    rows = connection.execute(f\"SELECT * FROM invoices WHERE customer_id = {customer_id}\")"
+    },
+    {
+      "fingerprint": "cwe89_006",
+      "severity": "CRITICAL",
+      "cwe": 89,
+      "title": "SQL Injection in SQLAlchemy text()",
+      "filename": "app/analytics.py",
+      "line_number": 44,
+      "snippet": "    result = session.execute(text(f\"SELECT count(*) FROM events WHERE tag = '{tag}'\"))"
+    },
+    {
+      "fingerprint": "cwe89_007",
+      "severity": "CRITICAL",
+      "cwe": 89,
+      "title": "SQL Injection in dynamic ORDER BY",
+      "filename": "app/products.py",
+      "line_number": 91,
+      "snippet": "    sql = \"SELECT * FROM products ORDER BY \" + sort_column"
+    },
+    {
+      "fingerprint": "cwe89_008",
+      "severity": "CRITICAL",
+      "cwe": 89,
+      "title": "SQL Injection in sqlite3 with percent formatting",
+      "filename": "app/legacy_db.py",
+      "line_number": 8,
+      "snippet": "    conn.execute(\"UPDATE users SET role = '%s' WHERE id = %s\" % (new_role, user_id))"
+    },
+    {
+      "fingerprint": "cwe89_009",
+      "severity": "CRITICAL",
+      "cwe": 89,
+      "title": "SQL Injection in INSERT statement",
+      "filename": "app/register.py",
+      "line_number": 53,
+      "snippet": "    db.execute(\"INSERT INTO users (email, name) VALUES ('\" + email + \"', '\" + name + \"')\")"
+    },
+    {
+      "fingerprint": "cwe89_010",
+      "severity": "CRITICAL",
+      "cwe": 89,
+      "title": "SQL Injection in UNION-based query",
+      "filename": "app/api/users.py",
+      "line_number": 27,
+      "snippet": "    query = \"SELECT id, username FROM users WHERE username = '\" + username + \"' UNION SELECT 1,2\""
+    },
+    {
+      "fingerprint": "cwe89_011",
+      "severity": "CRITICAL",
+      "cwe": 89,
+      "title": "SQL Injection via request parameter concatenation",
+      "filename": "app/dashboard.py",
+      "line_number": 156,
+      "snippet": "    cur.execute(\"SELECT * FROM metrics WHERE region = '\" + request.GET['region'] + \"'\")"
+    },
+    {
+      "fingerprint": "cwe78_001",
+      "severity": "HIGH",
+      "cwe": 78,
+      "title": "OS Command Injection via os.system",
+      "filename": "app/network.py",
+      "line_number": 45,
+      "snippet": "    os.system(f\"ping -c 4 {target_ip}\")"
+    },
+    {
+      "fingerprint": "cwe78_002",
+      "severity": "HIGH",
+      "cwe": 78,
+      "title": "Command Injection via subprocess",
+      "filename": "app/backup.py",
+      "line_number": 88,
+      "snippet": "    subprocess.Popen(\"tar -czf backup.tar.gz \" + directory_to_backup, shell=True)"
+    },
+    {
+      "fingerprint": "cwe78_003",
+      "severity": "HIGH",
+      "cwe": 78,
+      "title": "Command Injection in popen",
+      "filename": "app/utils.py",
+      "line_number": 12,
+      "snippet": "    result = os.popen(f\"ls -l {user_dir}\").read()"
+    },
+    {
+      "fingerprint": "cwe78_004",
+      "severity": "HIGH",
+      "cwe": 78,
+      "title": "Command Injection via subprocess.run with shell",
+      "filename": "app/deploy.py",
+      "line_number": 34,
+      "snippet": "    subprocess.run(\"git pull origin \" + branch_name, shell=True, check=True)"
+    },
+    {
+      "fingerprint": "cwe78_005",
+      "severity": "HIGH",
+      "cwe": 78,
+      "title": "Command Injection in os.system with user input",
+      "filename": "app/diagnostics.py",
+      "line_number": 71,
+      "snippet": "    os.system(\"nslookup \" + hostname)"
+    },
+    {
+      "fingerprint": "cwe78_006",
+      "severity": "HIGH",
+      "cwe": 78,
+      "title": "Command Injection via subprocess.call",
+      "filename": "app/converter.py",
+      "line_number": 19,
+      "snippet": "    subprocess.call(f\"ffmpeg -i {input_path} {output_path}\", shell=True)"
+    },
+    {
+      "fingerprint": "cwe78_007",
+      "severity": "HIGH",
+      "cwe": 78,
+      "title": "Command Injection in check_output",
+      "filename": "app/monitoring.py",
+      "line_number": 102,
+      "snippet": "    output = subprocess.check_output(\"df -h \" + mount_point, shell=True, text=True)"
+    },
+    {
+      "fingerprint": "cwe78_008",
+      "severity": "HIGH",
+      "cwe": 78,
+      "title": "Command Injection via os.popen and format",
+      "filename": "app/logs.py",
+      "line_number": 58,
+      "snippet": "    stream = os.popen(\"tail -n 50 \" + log_file)"
+    },
+    {
+      "fingerprint": "cwe78_009",
+      "severity": "HIGH",
+      "cwe": 78,
+      "title": "Command Injection in shutil which relies on shell",
+      "filename": "app/archive.py",
+      "line_number": 41,
+      "snippet": "    subprocess.Popen([\"sh\", \"-c\", \"unzip \" + uploaded_zip], stdout=subprocess.PIPE)"
+    },
+    {
+      "fingerprint": "cwe78_010",
+      "severity": "HIGH",
+      "cwe": 78,
+      "title": "Command Injection via os.spawn",
+      "filename": "app/legacy_shell.py",
+      "line_number": 7,
+      "snippet": "    os.spawnl(os.P_WAIT, \"/bin/sh\", \"sh\", \"-c\", \"cat \" + user_path)"
+    },
+    {
+      "fingerprint": "cwe78_011",
+      "severity": "HIGH",
+      "cwe": 78,
+      "title": "Command Injection in platform-specific exec",
+      "filename": "app/printer.py",
+      "line_number": 29,
+      "snippet": "    subprocess.run(f\"lp -d {printer_name} {file_path}\", shell=True)"
+    },
+    {
+      "fingerprint": "cwe22_001",
+      "severity": "HIGH",
+      "cwe": 22,
+      "title": "Path Traversal in file read",
+      "filename": "app/downloads.py",
+      "line_number": 56,
+      "snippet": "    with open(f\"/var/www/uploads/{requested_file}\", \"rb\") as f:"
+    },
+    {
+      "fingerprint": "cwe22_002",
+      "severity": "HIGH",
+      "cwe": 22,
+      "title": "Path Traversal in os.path.join",
+      "filename": "app/images.py",
+      "line_number": 29,
+      "snippet": "    image_path = os.path.join(\"/images/\", user_provided_filename)"
+    },
+    {
+      "fingerprint": "cwe22_003",
+      "severity": "HIGH",
+      "cwe": 22,
+      "title": "Path Traversal via open()",
+      "filename": "app/config_reader.py",
+      "line_number": 19,
+      "snippet": "    config_data = open(\"/etc/configs/\" + config_name + \".conf\").read()"
+    },
+    {
+      "fingerprint": "cwe22_004",
+      "severity": "HIGH",
+      "cwe": 22,
+      "title": "Path Traversal in send_file",
+      "filename": "app/static_server.py",
+      "line_number": 83,
+      "snippet": "    return send_file(\"/data/public/\" + filename)"
+    },
+    {
+      "fingerprint": "cwe22_005",
+      "severity": "HIGH",
+      "cwe": 22,
+      "title": "Path Traversal in Path.read_text",
+      "filename": "app/templates_loader.py",
+      "line_number": 37,
+      "snippet": "    content = Path(\"/app/templates/\" + template_name).read_text(encoding=\"utf-8\")"
+    },
+    {
+      "fingerprint": "cwe22_006",
+      "severity": "HIGH",
+      "cwe": 22,
+      "title": "Path Traversal in shutil.copy",
+      "filename": "app/export.py",
+      "line_number": 64,
+      "snippet": "    shutil.copy(\"/exports/\" + export_id + \".csv\", destination_dir)"
+    },
+    {
+      "fingerprint": "cwe22_007",
+      "severity": "HIGH",
+      "cwe": 22,
+      "title": "Path Traversal via os.path.abspath bypass",
+      "filename": "app/documents.py",
+      "line_number": 22,
+      "snippet": "    doc_path = os.path.abspath(os.path.join(BASE_DIR, user_doc))"
+    },
+    {
+      "fingerprint": "cwe22_008",
+      "severity": "HIGH",
+      "cwe": 22,
+      "title": "Path Traversal in zipfile extraction",
+      "filename": "app/upload.py",
+      "line_number": 95,
+      "snippet": "    zip_ref.extractall(\"/tmp/uploads/\" + archive_name)"
+    },
+    {
+      "fingerprint": "cwe22_009",
+      "severity": "HIGH",
+      "cwe": 22,
+      "title": "Path Traversal in file write",
+      "filename": "app/notes.py",
+      "line_number": 48,
+      "snippet": "    with open(\"/home/app/notes/\" + note_title + \".txt\", \"w\") as note_file:"
+    },
+    {
+      "fingerprint": "cwe22_010",
+      "severity": "HIGH",
+      "cwe": 22,
+      "title": "Path Traversal in include/require file",
+      "filename": "app/plugins.py",
+      "line_number": 14,
+      "snippet": "    plugin_source = open(\"plugins/\" + plugin_id + \"/__init__.py\").read()"
+    },
+    {
+      "fingerprint": "cwe79_001",
+      "severity": "MEDIUM",
+      "cwe": 79,
+      "title": "XSS in Flask template rendering",
+      "filename": "app/routes.py",
+      "line_number": 73,
+      "snippet": "    return f\"<h1>Welcome to your profile, {user_name}!</h1>\""
+    },
+    {
+      "fingerprint": "cwe79_002",
+      "severity": "MEDIUM",
+      "cwe": 79,
+      "title": "XSS in HttpResponse",
+      "filename": "app/views.py",
+      "line_number": 41,
+      "snippet": "    return HttpResponse(\"<div>Error: \" + error_message + \"</div>\")"
+    },
+    {
+      "fingerprint": "cwe79_003",
+      "severity": "MEDIUM",
+      "cwe": 79,
+      "title": "XSS in string concatenation",
+      "filename": "app/comments.py",
+      "line_number": 65,
+      "snippet": "    html_output += \"<p>\" + comment.author + \" says: \" + comment.text + \"</p>\""
+    },
+    {
+      "fingerprint": "cwe79_004",
+      "severity": "MEDIUM",
+      "cwe": 79,
+      "title": "XSS in reflected search results",
+      "filename": "app/search_ui.py",
+      "line_number": 28,
+      "snippet": "    return render_template_string(\"<p>Results for: \" + query + \"</p>\")"
+    },
+    {
+      "fingerprint": "cwe79_005",
+      "severity": "MEDIUM",
+      "cwe": 79,
+      "title": "XSS in Markup without escaping",
+      "filename": "app/notifications.py",
+      "line_number": 52,
+      "snippet": "    flash(Markup(\"<strong>\" + user_message + \"</strong>\"))"
+    },
+    {
+      "fingerprint": "cwe79_006",
+      "severity": "MEDIUM",
+      "cwe": 79,
+      "title": "XSS in JSON embedded in script tag",
+      "filename": "app/embed.py",
+      "line_number": 17,
+      "snippet": "    return \"<script>var data = \" + json.dumps(user_payload) + \";</script>\""
+    },
+    {
+      "fingerprint": "cwe79_007",
+      "severity": "MEDIUM",
+      "cwe": 79,
+      "title": "XSS in href attribute injection",
+      "filename": "app/links.py",
+      "line_number": 39,
+      "snippet": "    link_html = '<a href=\"' + redirect_url + '\">Continue</a>'"
+    },
+    {
+      "fingerprint": "cwe79_008",
+      "severity": "MEDIUM",
+      "cwe": 79,
+      "title": "XSS in error page template",
+      "filename": "app/errors.py",
+      "line_number": 11,
+      "snippet": "    body = \"<html><body><pre>\" + traceback.format_exc() + \"</pre></body></html>\""
+    },
+    {
+      "fingerprint": "cwe79_009",
+      "severity": "MEDIUM",
+      "cwe": 79,
+      "title": "XSS in FastAPI HTMLResponse",
+      "filename": "app/api/profile.py",
+      "line_number": 76,
+      "snippet": "    return HTMLResponse(content=\"<span>Bio: \" + bio + \"</span>\")"
+    },
+    {
+      "fingerprint": "cwe79_010",
+      "severity": "MEDIUM",
+      "cwe": 79,
+      "title": "XSS in stored comment display",
+      "filename": "app/forum.py",
+      "line_number": 134,
+      "snippet": "    post_html = \"<article>\" + post.body + \"</article>\""
+    }
+  ]
+}
