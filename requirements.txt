@@ -1,0 +1,8 @@
+fastapi
+uvicorn[standard]
+ollama
+jinja2
+python-multipart
+python-dotenv
+httpx
+tqdm

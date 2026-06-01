@@ -1,0 +1,85 @@
+# =============================================================================
+# Remedi — exclusiones para GitHub
+# =============================================================================
+
+# --- Secretos y credenciales (NUNCA subir) -----------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+id_rsa
+id_rsa.*
+*.token
+
+# --- Entorno Python ----------------------------------------------------------
+venv/
+.venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+pip-log.txt
+pip-delete-this-directory.txt
+*.egg
+*.egg-info/
+.eggs/
+dist/
+build/
+*.manifest
+*.spec
+
+# --- Datos de ejecución local (SQLite, parches, re-escaneos SAST) ----------
+workspace/
+
+# --- Repositorios clonados por el orquestador --------------------------------
+# Contienen clones Git anidados; pueden incluir tokens en .git/config.
+benchmarks/
+
+# --- Informes Bearer generados en runtime ------------------------------------
+# Se conserva reports/scan-test.json (fixture del benchmark offline).
+reports/scan-[0-9]*.json
+
+# --- Artefactos generados ----------------------------------------------------
+resultados_benchmark.csv
+modelo_datos_y_diseno_conceptual.pdf
+*.db
+*.sqlite
+*.sqlite3
+
+# --- Scripts y carpetas temporales de desarrollo -----------------------------
+_tmp_repo/
+.commitmsg
+_*.py
+app.py
+
+# --- IDE y editores ----------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.cursor/
+
+# --- Sistema operativo -------------------------------------------------------
+.DS_Store
+Thumbs.db
+Desktop.ini
+ehthumbs.db
+
+# --- Logs y cachés -----------------------------------------------------------
+*.log
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+coverage.xml
