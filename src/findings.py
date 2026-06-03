@@ -11,7 +11,7 @@ from typing import Any
 
 
 # CWE admitidos por el pipeline de remediación automática en la fase actual.
-SUPPORTED_CWES = {"89", "22", "79", "78", "327", "328"}
+SUPPORTED_CWES = {"89", "22", "79", "78"}
 
 
 def load_report(report_path: Path) -> dict[str, Any]:

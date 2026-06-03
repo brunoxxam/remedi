@@ -100,6 +100,12 @@ class Database:
             column_names = {col["name"] for col in columns}
             if "remediated" not in column_names:
                 conn.execute("ALTER TABLE findings ADD COLUMN remediated INTEGER NOT NULL DEFAULT 0")
+            scan_columns = conn.execute("PRAGMA table_info(scans)").fetchall()
+            scan_column_names = {col["name"] for col in scan_columns}
+            if "progress_pct" not in scan_column_names:
+                conn.execute("ALTER TABLE scans ADD COLUMN progress_pct INTEGER NOT NULL DEFAULT 0")
+            if "progress_message" not in scan_column_names:
+                conn.execute("ALTER TABLE scans ADD COLUMN progress_message TEXT")
             conn.execute(
                 """
                 CREATE TABLE IF NOT EXISTS fix_attempts (

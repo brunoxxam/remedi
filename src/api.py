@@ -239,10 +239,10 @@ def build_app() -> FastAPI:
 
         scan_id = db.execute(
             """
-            INSERT INTO scans (project_id, status, scanner, started_at)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO scans (project_id, status, scanner, started_at, progress_pct, progress_message)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (project_id, "queued", "bearer", now_iso()),
+            (project_id, "queued", "bearer", now_iso(), 0, "En cola…"),
         )
         jobs.launch_scan_job(scan_id=scan_id, project_id=project_id, repo_url=project["repo_url"])
         return RedirectResponse(url=f"/projects/{project_id}", status_code=303)
@@ -329,10 +329,10 @@ def build_app() -> FastAPI:
 
         scan_id = db.execute(
             """
-            INSERT INTO scans (project_id, status, scanner, started_at)
-            VALUES (?, ?, ?, ?)
+            INSERT INTO scans (project_id, status, scanner, started_at, progress_pct, progress_message)
+            VALUES (?, ?, ?, ?, ?, ?)
             """,
-            (project_id, "queued", payload.scanner, now_iso()),
+            (project_id, "queued", payload.scanner, now_iso(), 0, "En cola…"),
         )
         jobs.launch_scan_job(scan_id=scan_id, project_id=project_id, repo_url=project["repo_url"])
         scan = db.fetch_one("SELECT * FROM scans WHERE id=?", (scan_id,))

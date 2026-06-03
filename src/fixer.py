@@ -22,8 +22,6 @@ PROMPTS = {
     "22": "Fix Path Traversal by sanitizing user-controlled paths.",
     "79": "Fix XSS by escaping untrusted output.",
     "78": "Fix Command Injection by avoiding shell=True and unsafe command concatenation.",
-    "327": "Replace the broken or risky cryptographic algorithm with a strong modern alternative (e.g. SHA-256 or higher).",
-    "328": "Replace the weak hashing algorithm (MD5/SHA1) with SHA-256 or a stronger modern hash.",
 }
 
 

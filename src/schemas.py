@@ -49,6 +49,8 @@ class ScanOut(BaseModel):
     error_message: str | None = None
     started_at: str
     finished_at: str | None = None
+    progress_pct: int = 0
+    progress_message: str | None = None
 
 
 class FindingOut(BaseModel):
