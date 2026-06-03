@@ -33,6 +33,17 @@ class JobRunner:
         thread = Thread(target=self._run_scan_job, args=(scan_id, project_id, repo_url), daemon=True)
         thread.start()
 
+    def _update_scan_progress(self, scan_id: int, status: str, pct: int, message: str) -> None:
+        """Actualiza estado, porcentaje y mensaje visible en la barra de progreso."""
+        self.db.execute(
+            """
+            UPDATE scans
+            SET status=?, progress_pct=?, progress_message=?
+            WHERE id=?
+            """,
+            (status, pct, message, scan_id),
+        )
+
     def _run_scan_job(self, scan_id: int, project_id: int, repo_url: str) -> None:
         """
         Clona el repositorio, ejecuta Bearer e ingiere hallazgos soportados.
@@ -45,6 +56,8 @@ class JobRunner:
         report_path = REPORTS_DIR / f"scan-{scan_id}.json"
 
         try:
+            self._update_scan_progress(scan_id, "running", 5, "Preparando escaneo…")
+            self._update_scan_progress(scan_id, "running", 15, "Clonando repositorio…")
             clone_repository(repo_url=repo_url, destination=clone_path)
             default_branch = detect_default_branch(clone_path)
             if default_branch:
@@ -53,9 +66,13 @@ class JobRunner:
                     (default_branch, project_id),
                 )
 
+            self._update_scan_progress(scan_id, "running", 45, "Repositorio clonado")
+            self._update_scan_progress(scan_id, "running", 55, "Analizando código con Bearer…")
             run_bearer_scan(scope_path=clone_path, output_json=report_path)
+            self._update_scan_progress(scan_id, "running", 75, "Análisis SAST completado")
             report_data = load_report(report_path)
             findings = flatten_supported_findings(report_data)
+            self._update_scan_progress(scan_id, "running", 88, "Importando hallazgos…")
             with self._lock:
                 for finding in findings:
                     self.db.execute(
@@ -81,19 +98,28 @@ class JobRunner:
             self.db.execute(
                 """
                 UPDATE scans
-                SET status=?, cloned_path=?, report_path=?, finished_at=?
+                SET status=?, cloned_path=?, report_path=?, finished_at=?,
+                    progress_pct=?, progress_message=?
                 WHERE id=?
                 """,
-                ("completed", str(clone_path), str(report_path), now_iso(), scan_id),
+                (
+                    "completed",
+                    str(clone_path),
+                    str(report_path),
+                    now_iso(),
+                    100,
+                    f"Escaneo finalizado — {len(findings)} hallazgos importados",
+                    scan_id,
+                ),
             )
         except Exception as exc:  # noqa: BLE001
             self.db.execute(
                 """
                 UPDATE scans
-                SET status=?, error_message=?, finished_at=?
+                SET status=?, error_message=?, finished_at=?, progress_message=?
                 WHERE id=?
                 """,
-                ("failed", str(exc), now_iso(), scan_id),
+                ("failed", str(exc), now_iso(), "El escaneo ha fallado", scan_id),
             )
 
     def run_fix_attempt(self, finding_id: int, model_name: str) -> int:

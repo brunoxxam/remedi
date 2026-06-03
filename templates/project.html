@@ -31,8 +31,8 @@
         <p class="subtitle">{{ project.repo_url }}</p>
       </div>
       <div class="actions">
-        <form action="/projects/{{ project.id }}/scan-launch" method="post">
-          <button type="submit">Lanzar escaneo</button>
+        <form id="scan-launch-form" action="/projects/{{ project.id }}/scan-launch" method="post">
+          <button id="scan-launch-btn" type="submit">Lanzar escaneo</button>
         </form>
         <form action="/projects/{{ project.id }}/delete" method="post" onsubmit="return confirm('¿Eliminar este proyecto y sus informes?');">
           <button type="submit" class="btn-danger">Eliminar proyecto</button>
@@ -43,10 +43,26 @@
     <div class="card">
       <h2>Estado del escaneo</h2>
       {% if scans %}
-        <span class="scan-status {{ scans[0].status }}">{{ scans[0].status }}</span>
-        {% if scans[0].error_message %}
-          <div class="error-box">{{ scans[0].error_message }}</div>
-        {% endif %}
+        {% set latest_scan = scans[0] %}
+        <span id="scan-status-badge" class="scan-status {{ latest_scan.status }}">{{ latest_scan.status }}</span>
+        <div
+          id="scan-progress-panel"
+          class="scan-progress {% if latest_scan.status in ['queued', 'running'] %}is-active{% endif %}"
+          data-scan-id="{{ latest_scan.id }}"
+        >
+          <div class="progress-header">
+            <p id="scan-progress-label" class="progress-label">
+              {{ latest_scan.progress_message or 'Escaneo en curso…' }}
+            </p>
+            <span id="scan-progress-pct" class="progress-pct">{{ latest_scan.progress_pct or 0 }}%</span>
+          </div>
+          <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ latest_scan.progress_pct or 0 }}">
+            <div id="scan-progress-fill" class="progress-fill" style="width: {{ latest_scan.progress_pct or 0 }}%;"></div>
+          </div>
+        </div>
+        <div id="scan-error-box" class="error-box" {% if not latest_scan.error_message %}style="display:none;"{% endif %}>
+          {{ latest_scan.error_message or '' }}
+        </div>
       {% else %}
         <p class="muted">Sin escaneos todavía. Lanza el primer análisis con Bearer.</p>
       {% endif %}
@@ -180,6 +196,106 @@
     </div>
   </div>
 
+  <script id="latest-scan-data" type="application/json">{{ (scans[0] if scans else none) | tojson }}</script>
+  <script>
+    const latestScan = JSON.parse(document.getElementById("latest-scan-data").textContent || "null");
+    const scanForm = document.getElementById("scan-launch-form");
+    const scanBtn = document.getElementById("scan-launch-btn");
+    const progressPanel = document.getElementById("scan-progress-panel");
+    const progressFill = document.getElementById("scan-progress-fill");
+    const progressLabel = document.getElementById("scan-progress-label");
+    const progressPct = document.getElementById("scan-progress-pct");
+    const statusBadge = document.getElementById("scan-status-badge");
+    const errorBox = document.getElementById("scan-error-box");
+    let scanPollTimer = null;
+
+    function isScanInProgress(status) {
+      return status === "queued" || status === "running";
+    }
+
+    function updateScanProgressView(scan) {
+      if (!scan || !progressPanel) return;
+      const pct = scan.progress_pct || 0;
+      progressFill.style.width = `${pct}%`;
+      progressPct.textContent = `${pct}%`;
+      progressLabel.textContent = scan.progress_message || "Escaneo en curso…";
+      const track = progressPanel.querySelector(".progress-track");
+      if (track) track.setAttribute("aria-valuenow", String(pct));
+      if (statusBadge) {
+        statusBadge.textContent = scan.status;
+        statusBadge.className = `scan-status ${scan.status}`;
+      }
+      if (isScanInProgress(scan.status)) {
+        progressPanel.classList.add("is-active");
+        if (scanBtn) {
+          scanBtn.disabled = true;
+          scanBtn.classList.add("is-busy");
+        }
+      } else {
+        progressPanel.classList.remove("is-active");
+        if (scanBtn) {
+          scanBtn.disabled = false;
+          scanBtn.classList.remove("is-busy");
+        }
+      }
+      if (errorBox) {
+        if (scan.error_message) {
+          errorBox.textContent = scan.error_message;
+          errorBox.style.display = "block";
+        } else {
+          errorBox.style.display = "none";
+        }
+      }
+    }
+
+    async function pollScanProgress(scanId) {
+      try {
+        const response = await fetch(`/scans/${scanId}`);
+        if (!response.ok) return;
+        const scan = await response.json();
+        updateScanProgressView(scan);
+        if (scan.status === "completed") {
+          window.location.reload();
+          return;
+        }
+        if (scan.status === "failed") {
+          if (scanPollTimer) clearInterval(scanPollTimer);
+          return;
+        }
+      } catch (_) {
+        /* reintento en el siguiente ciclo */
+      }
+    }
+
+    function startScanPolling(scanId) {
+      if (!scanId) return;
+      pollScanProgress(scanId);
+      scanPollTimer = setInterval(() => pollScanProgress(scanId), 1200);
+    }
+
+    if (scanForm) {
+      scanForm.addEventListener("submit", () => {
+        if (scanBtn) {
+          scanBtn.disabled = true;
+          scanBtn.classList.add("is-busy");
+          scanBtn.textContent = "Iniciando…";
+        }
+        if (progressPanel) {
+          progressPanel.classList.add("is-active");
+          updateScanProgressView({
+            status: "queued",
+            progress_pct: 0,
+            progress_message: "En cola…",
+          });
+        }
+      });
+    }
+
+    if (latestScan && isScanInProgress(latestScan.status)) {
+      updateScanProgressView(latestScan);
+      startScanPolling(latestScan.id);
+    }
+  </script>
   <script id="findings-data" type="application/json">{{ findings | tojson }}</script>
   <script>
     const findings = JSON.parse(document.getElementById("findings-data").textContent || "[]");
