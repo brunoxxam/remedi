@@ -33,7 +33,7 @@ def run_bearer_scan(scope_path: Path, output_json: Path, *, quiet: bool = False)
     ]
     if quiet:
         cmd.append("--quiet")
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, shell=False)
     if result.returncode != 0:
         stderr = (result.stderr or result.stdout or "").strip()
         raise RuntimeError(f"bearer scan failed (rc={result.returncode}): {stderr}")
