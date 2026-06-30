@@ -38,6 +38,15 @@ def _mask_token(text: str, token: str | None) -> str:
     return text.replace(token, "***")
 
 
+def _resolved_under_parent(parent: Path, child: Path) -> Path:
+    """Valida que la ruta resuelta de ``child`` permanece bajo ``parent``."""
+    resolved = child.resolve()
+    base = parent.resolve()
+    if resolved != base and not resolved.is_relative_to(base):
+        raise ValueError("path escapes allowed directory")
+    return resolved
+
+
 def _authenticated_clone_url(repo_url: str) -> tuple[str, str | None]:
     """
     Inyecta ``GITHUB_TOKEN`` en URLs HTTPS de GitHub para ``git clone``.
@@ -65,7 +74,8 @@ def clone_repository(repo_url: str, destination: Path) -> None:
     Desactiva prompts interactivos de Git para entornos desatendidos.
     """
     if destination.exists():
-        shutil.rmtree(destination)
+        safe_dest = _resolved_under_parent(destination.parent, destination)
+        shutil.rmtree(safe_dest)
     destination.parent.mkdir(parents=True, exist_ok=True)
 
     auth_url, token = _authenticated_clone_url(repo_url)
@@ -77,6 +87,7 @@ def clone_repository(repo_url: str, destination: Path) -> None:
         capture_output=True,
         text=True,
         env=env,
+        shell=False,
     )
     if result.returncode != 0:
         stderr = (result.stderr or result.stdout or "git clone failed").strip()
@@ -90,6 +101,7 @@ def detect_default_branch(repo_path: Path) -> str | None:
         ["git", "-C", str(repo_path), "symbolic-ref", "refs/remotes/origin/HEAD"],
         capture_output=True,
         text=True,
+        shell=False,
     )
     if result.returncode != 0:
         return None

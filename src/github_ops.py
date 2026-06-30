@@ -84,6 +84,10 @@ def create_branch_commit(repo_path: Path, branch_name: str, commit_message: str,
     Reservado para flujos Git alternativos; el PR principal usa
     ``github_service.create_pull_request_for_fix``.
     """
-    subprocess.run(["git", "checkout", "-B", branch_name], cwd=repo_path, check=True)
-    subprocess.run(["git", "add", relative_file], cwd=repo_path, check=True)
-    subprocess.run(["git", "commit", "-m", commit_message], cwd=repo_path, check=True)
+    subprocess.run(
+        ["git", "checkout", "-B", branch_name], cwd=repo_path, check=True, shell=False
+    )
+    subprocess.run(["git", "add", relative_file], cwd=repo_path, check=True, shell=False)
+    subprocess.run(
+        ["git", "commit", "-m", commit_message], cwd=repo_path, check=True, shell=False
+    )

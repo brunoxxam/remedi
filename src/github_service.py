@@ -26,6 +26,7 @@ def _run_git(repo_path: Path, args: list[str]) -> str:
         cwd=repo_path,
         capture_output=True,
         text=True,
+        shell=False,
     )
     if result.returncode != 0:
         raise RuntimeError((result.stderr or result.stdout).strip() or f"git {' '.join(args)} failed")
@@ -42,6 +43,7 @@ def _run_git_env(repo_path: Path, args: list[str], env: dict[str, str]) -> str:
         capture_output=True,
         text=True,
         env=runtime_env,
+        shell=False,
     )
     if result.returncode != 0:
         raise RuntimeError((result.stderr or result.stdout).strip() or f"git {' '.join(args)} failed")
@@ -60,7 +62,11 @@ def _default_branch(repo_path: Path) -> str:
     except RuntimeError:
         pass
     for branch in ("main", "master"):
-        result = subprocess.run(["git", "show-ref", "--verify", f"refs/heads/{branch}"], cwd=repo_path)
+        result = subprocess.run(
+            ["git", "show-ref", "--verify", f"refs/heads/{branch}"],
+            cwd=repo_path,
+            shell=False,
+        )
         if result.returncode == 0:
             return branch
     return "main"
@@ -147,5 +153,11 @@ async def create_pull_request_for_fix(
         _run_git(repo_path, ["checkout", base_branch])
         return branch_name, pr_url
     except Exception:
-        subprocess.run(["git", "checkout", base_branch], cwd=repo_path, capture_output=True, text=True)
+        subprocess.run(
+            ["git", "checkout", base_branch],
+            cwd=repo_path,
+            capture_output=True,
+            text=True,
+            shell=False,
+        )
         raise
